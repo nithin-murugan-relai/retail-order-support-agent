@@ -1,0 +1,18 @@
+{
+  "schema_version": "relai.runtime_manifest.v1",
+  "env": [
+    {
+      "name": "OPENAI_API_KEY",
+      "required": false,
+      "sensitive": true,
+      "reason": "Used when the retail support agent runs on the OpenAI provider path. One of OPENAI_API_KEY or ANTHROPIC_API_KEY must be set."
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "required": false,
+      "sensitive": true,
+      "reason": "Used when the retail support agent runs on the Anthropic LiteLLM provider path. One of OPENAI_API_KEY or ANTHROPIC_API_KEY must be set."
+    }
+  ],
+  "files": []
+}

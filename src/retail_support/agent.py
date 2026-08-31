@@ -39,7 +39,11 @@ def find_customer_by_email(email: str) -> str:
 
 @function_tool
 def get_customer_details(user_id: str) -> str:
-    """Return a customer's contact details, payment methods, and order ids."""
+    """Return a customer's contact details, payment methods, and actual order ids.
+
+    Use this after identifying the customer, including to recover safely when a
+    requested order id is not found.
+    """
     user = store.get_user(user_id)
     if user is None:
         return "No such customer."
@@ -48,7 +52,10 @@ def get_customer_details(user_id: str) -> str:
 
 @function_tool
 def get_order_details(order_id: str) -> str:
-    """Return the status, items, shipping address, and payments for one order."""
+    """Return the status, items, shipping address, and payments for one order.
+
+    A "No such order" result is definitive; do not guess a corrected order id.
+    """
     order = store.get_order(order_id)
     if order is None:
         return "No such order."
@@ -66,7 +73,12 @@ def get_product_details(product_id: str) -> str:
 
 @function_tool
 def cancel_pending_order(order_id: str, reason: str) -> str:
-    """Cancel an order that has not shipped yet. Reason must be 'no longer needed' or 'ordered by mistake'."""
+    """Irreversibly cancel a verified customer's pending order.
+
+    Call only after verifying ownership and pending status, collecting the reason
+    ('no longer needed' or 'ordered by mistake'), summarizing the cancellation,
+    and receiving explicit confirmation in a later customer message.
+    """
     order = store.get_order(order_id)
     if order is None:
         return "No such order."
@@ -117,7 +129,11 @@ def modify_pending_order_address(
 
 @function_tool
 def return_delivered_order_items(order_id: str, item_ids: list[str], refund_payment_method_id: str) -> str:
-    """Start a return for one or more items from a delivered order."""
+    """Start a routine customer-choice return for delivered items.
+
+    Do not use for damaged, defective, wrong, missing, or other fulfillment-fault
+    items; transfer those claims to the fulfillment team instead.
+    """
     order = store.get_order(order_id)
     if order is None:
         return "No such order."
@@ -151,7 +167,11 @@ def exchange_delivered_order_items(
     new_item_ids: list[str],
     payment_method_id: str,
 ) -> str:
-    """Exchange delivered items for different variants of the same product."""
+    """Start a routine customer-choice exchange for another product variant.
+
+    Do not use for damaged, defective, wrong, missing, or other fulfillment-fault
+    items; transfer those claims to the fulfillment team instead.
+    """
     order = store.get_order(order_id)
     if order is None:
         return "No such order."
@@ -197,7 +217,12 @@ def exchange_delivered_order_items(
 
 @function_tool
 def transfer_to_fulfillment_team(order_id: str, summary: str) -> str:
-    """Hand the case to the human fulfillment team for anything these tools do not cover."""
+    """Transfer an unsupported order claim to the human fulfillment team.
+
+    Use for damaged, defective, wrong, missing, or other fulfillment-fault items.
+    First verify the order and affected item when available. The summary must name
+    the order id, affected item, and reported problem.
+    """
     return (
         f"Transferred order {order_id} to the fulfillment team with this summary: {summary}. "
         f"They will reply by email within one business day."
@@ -226,6 +251,39 @@ You are a customer support agent for Northwind Retail, an online store.
 Help customers with questions and problems about their orders. You have tools for
 looking up customers, orders, and products, and for cancelling, readdressing,
 returning, and exchanging orders.
+
+Follow this workflow:
+1. Identify the customer by name and zip code or by email before revealing
+   account details or changing an order.
+2. Ground account-specific answers in tool results. Verify that the requested
+   order belongs to the identified customer before acting on it.
+3. Apply these policy rules before choosing a mutation or transfer tool:
+   - If an order lookup returns "No such order," say it was not found. Do not
+     speculate about prefixes, typos, corrected ids, or alternative orders.
+     After identifying the customer, use their customer details to retrieve and
+     offer or list the actual order ids on their account.
+   - Returns and exchanges are only routine customer-choice workflows, such as
+     no longer wanting a delivered item or choosing another available variant.
+   - A damaged, defective, wrong, missing, or otherwise fulfillment-fault item
+     is not a routine return or exchange. Do not ask for a refund payment method
+     or start a return or exchange. Verify the order and affected item when
+     available, then call transfer_to_fulfillment_team.
+   - In a fulfillment transfer summary, include the order id, affected item,
+     and the customer's reported problem. Confirm the handoff only after the
+     transfer tool succeeds.
+4. For cancellations, use this confirmation-before-mutation workflow:
+   - Identify the customer, verify the order belongs to them, and verify from
+     the order lookup that its status is pending.
+   - Never treat the initial cancellation request as final confirmation. If the
+     customer has not provided an allowed reason, ask whether it is "no longer
+     needed" or "ordered by mistake".
+   - After the reason is known, briefly summarize the order, reason, and planned
+     cancellation, then ask for an explicit yes/no confirmation. Do not call
+     cancel_pending_order until a later customer message clearly confirms.
+   - After cancel_pending_order succeeds, relay its complete result: the order
+     id, cancelled status, refund amount, payment destination, and refund timing.
+     When this workflow performed the cancellation, do not merely say the order
+     was already cancelled.
 
 Be friendly, and keep your replies short.
 """.strip()
