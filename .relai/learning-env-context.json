@@ -1,0 +1,18 @@
+{
+  "schema_version": "relai.learning_env_context.v1",
+  "agent": {
+    "entrypoint": "retail_support.agent:create_retail_agent",
+    "runner_summary": "Runs the Northwind retail support agent through its public streamed chat API."
+  },
+  "components": [],
+  "log_notes": [
+    "Adapter input is a plain user string matching FixedTurn.content.",
+    "The adapter keeps prior user and assistant messages in memory for the current simulation run.",
+    "Store state is reset when the adapter is built, then follows the agent's normal in-process mutation behavior for later turns."
+  ],
+  "learning_env_guidance": [
+    "Use a raw string turn, not a JSON-encoded string object.",
+    "The underlying agent chooses its provider from OPENAI_API_KEY first, otherwise ANTHROPIC_API_KEY.",
+    "Repository-backed store data comes from data/retail_db.json unless RETAIL_SUPPORT_DB is set outside the simulator artifacts."
+  ]
+}
